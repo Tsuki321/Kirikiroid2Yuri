@@ -2,15 +2,45 @@ TJS_W(R"K2TEXT(
 // Portable TextRenderBase. Rasterization stays with the framework's Font/Layer
 // callbacks; this class supplies layout, formatting, ruby, links and timing.
 class TextRenderBase {
-    var defaultFace = "user", defaultFontSize = 24;
-    var defaultBigFontSize = 150, defaultSmallFontSize = 75;
-    var defaultLineSize = 0, defaultLineSpacing = 6, defaultPitch = 0;
-    var defaultAlign = -1, defaultValign = -1, defaultRubySize = 10, defaultRubyOffset = -2;
-    var defaultChColor = 0xffffff, defaultShadow = false, defaultShadowColor = 0;
-    var defaultShadowDiff = 0, defaultEdge = false, defaultEdgeColor = 0;
-    var defaultBold = false, defaultItalic = false, timeScale = 1, fontScale = 1;
-    var vertical = false, renderOver = false;
-    var renderLeft = 0, renderTop = 0, renderRight = 0, renderBottom = 0;
+    var _tr_defaultFace = "user", _tr_defaultFontSize = 24;
+    var _tr_defaultBigFontSize = 150, _tr_defaultSmallFontSize = 75;
+    var _tr_defaultLineSize = 0, _tr_defaultLineSpacing = 6, _tr_defaultPitch = 0;
+    var _tr_defaultAlign = -1, _tr_defaultValign = -1, _tr_defaultRubySize = 10, _tr_defaultRubyOffset = -2;
+    var _tr_defaultChColor = 0xffffff, _tr_defaultShadow = false, _tr_defaultShadowColor = 0;
+    var _tr_defaultShadowDiff = 0, _tr_defaultEdge = false, _tr_defaultEdgeColor = 0;
+    var _tr_defaultBold = false, _tr_defaultItalic = false, _tr_timeScale = 1, _tr_fontScale = 1;
+    var _tr_vertical = false, _tr_renderOver = false;
+    var _tr_renderLeft = 0, _tr_renderTop = 0, _tr_renderRight = 0, _tr_renderBottom = 0;
+
+    // Class-level properties ensure bound closures (e.g. `global.TextRenderBase incontextof this`)
+    // and `super.*` accesses resolve identically to native C++ plugin attributes.
+    property defaultFace { getter() { return _tr_defaultFace; } setter(value) { _tr_defaultFace = value; } }
+    property defaultFontSize { getter() { return _tr_defaultFontSize; } setter(value) { _tr_defaultFontSize = value; } }
+    property defaultBigFontSize { getter() { return _tr_defaultBigFontSize; } setter(value) { _tr_defaultBigFontSize = value; } }
+    property defaultSmallFontSize { getter() { return _tr_defaultSmallFontSize; } setter(value) { _tr_defaultSmallFontSize = value; } }
+    property defaultLineSize { getter() { return _tr_defaultLineSize; } setter(value) { _tr_defaultLineSize = value; } }
+    property defaultLineSpacing { getter() { return _tr_defaultLineSpacing; } setter(value) { _tr_defaultLineSpacing = value; } }
+    property defaultPitch { getter() { return _tr_defaultPitch; } setter(value) { _tr_defaultPitch = value; } }
+    property defaultAlign { getter() { return _tr_defaultAlign; } setter(value) { _tr_defaultAlign = value; } }
+    property defaultValign { getter() { return _tr_defaultValign; } setter(value) { _tr_defaultValign = value; } }
+    property defaultRubySize { getter() { return _tr_defaultRubySize; } setter(value) { _tr_defaultRubySize = value; } }
+    property defaultRubyOffset { getter() { return _tr_defaultRubyOffset; } setter(value) { _tr_defaultRubyOffset = value; } }
+    property defaultChColor { getter() { return _tr_defaultChColor; } setter(value) { _tr_defaultChColor = value; } }
+    property defaultShadow { getter() { return _tr_defaultShadow; } setter(value) { _tr_defaultShadow = value; } }
+    property defaultShadowColor { getter() { return _tr_defaultShadowColor; } setter(value) { _tr_defaultShadowColor = value; } }
+    property defaultShadowDiff { getter() { return _tr_defaultShadowDiff; } setter(value) { _tr_defaultShadowDiff = value; } }
+    property defaultEdge { getter() { return _tr_defaultEdge; } setter(value) { _tr_defaultEdge = value; } }
+    property defaultEdgeColor { getter() { return _tr_defaultEdgeColor; } setter(value) { _tr_defaultEdgeColor = value; } }
+    property defaultBold { getter() { return _tr_defaultBold; } setter(value) { _tr_defaultBold = value; } }
+    property defaultItalic { getter() { return _tr_defaultItalic; } setter(value) { _tr_defaultItalic = value; } }
+    property timeScale { getter() { return _tr_timeScale; } setter(value) { _tr_timeScale = value; } }
+    property fontScale { getter() { return _tr_fontScale; } setter(value) { _tr_fontScale = value; } }
+    property vertical { getter() { return _tr_vertical; } setter(value) { _tr_vertical = value; } }
+    property renderOver { getter() { return _tr_renderOver; } setter(value) { _tr_renderOver = value; } }
+    property renderLeft { getter() { return _tr_renderLeft; } setter(value) { _tr_renderLeft = value; } }
+    property renderTop { getter() { return _tr_renderTop; } setter(value) { _tr_renderTop = value; } }
+    property renderRight { getter() { return _tr_renderRight; } setter(value) { _tr_renderRight = value; } }
+    property renderBottom { getter() { return _tr_renderBottom; } setter(value) { _tr_renderBottom = value; } }
     var _chars, _lines, _keys, _rubies, _options, _state;
     var _width = 0, _height = 0, _pen = 0, _block = 0, _lineHeight = 0, _lineStart = 0;
     var _indent = 0, _autoIndent = 0, _clock = 0, _speed = 1, _absoluteSpeed = false;

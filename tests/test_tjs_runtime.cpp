@@ -340,6 +340,50 @@ TEST_F(TJSRuntime, TextRendererRejectsMalformedAndRecursiveControls) {
     EXPECT_EQ(2, Integer(TJS_W("r.renderCount")));
 }
 
+TEST_F(TJSRuntime, TextRendererClassPropertiesSupportInContextOfAndSuper) {
+    Script(TextRenderTestSource);
+    Script(TJS_W("class DerivedRender extends TextRenderBase {"
+                 "  var _base;"
+                 "  function DerivedRender() {"
+                 "    super.TextRenderBase();"
+                 "    _base = global.TextRenderBase incontextof this;"
+                 "  }"
+                 "  function readSuperFontSize() { return super.defaultFontSize; }"
+                 "  function readSuperRenderOver() { return super.renderOver; }"
+                 "}"
+                 "var r = new DerivedRender();"
+                 "r.defaultFontSize = 32;"
+                 "r.fontScale = 0.75;"
+                 "r.vertical = true;"
+                 "var baseSizeBefore = r._base.defaultFontSize;"
+                 "var baseScale = r._base.fontScale;"
+                 "var baseVertical = r._base.vertical;"
+                 "r._base.defaultFontSize = 28;"
+                 "var superSize = r.readSuperFontSize();"
+                 "r.vertical = false;"
+                 "r.fontScale = 1;"
+                 "r.clear();"
+                 "r.setRenderSize(80, 24);"
+                 "r.render('ABCDEF');"
+                 "var overflowed = r.renderOver;"
+                 "var superOver = r.readSuperRenderOver();"
+                 "r._base.clear();"
+                 "var clearedOver = r.renderOver;"
+                 "var clearedCount = r.renderCount;"
+                 "r.fontScale = 0.5;"
+                 "r.clear();"
+                 "r.render('ABCDEF');"
+                 "var fitAfterShrink = !r.renderOver;"));
+    EXPECT_EQ(32, Integer(TJS_W("baseSizeBefore")));
+    EXPECT_EQ(1, Integer(TJS_W("baseScale == 0.75 && baseVertical")));
+    EXPECT_EQ(28, Integer(TJS_W("r.defaultFontSize")));
+    EXPECT_EQ(28, Integer(TJS_W("superSize")));
+    EXPECT_EQ(1, Integer(TJS_W("overflowed && superOver")));
+    EXPECT_EQ(0, Integer(TJS_W("clearedOver")));
+    EXPECT_EQ(0, Integer(TJS_W("clearedCount")));
+    EXPECT_EQ(1, Integer(TJS_W("fitAfterShrink")));
+}
+
 TEST_F(TJSRuntime, EmptyStringsRemainValidWithOptimization) {
     ttstr empty;
     EXPECT_EQ(0, empty.GetLen());
