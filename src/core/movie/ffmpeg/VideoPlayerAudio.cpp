@@ -234,7 +234,8 @@ void CVideoPlayerAudio::Process()
 		} else if (ret == MSGQ_TIMEOUT)
 		{
 			// Flush as the audio output may keep looping if we don't
-			if (ALLOW_AUDIO(m_speed) && !m_stalled && m_syncState == IDVDStreamPlayer::SYNC_INSYNC)
+			if (ALLOW_AUDIO(m_speed) && !m_stalled && m_syncState == IDVDStreamPlayer::SYNC_INSYNC &&
+				m_dvdAudio.GetDelay() <= 0.0)
 			{
 				// while AE sync is active, we still have time to fill buffers
 				if (m_syncTimer.IsTimePast())
@@ -339,6 +340,8 @@ void CVideoPlayerAudio::Process()
 			m_audioStats.AddSampleBytes(pPacket->iSize);
 			UpdatePlayerInfo();
 
+			bool usedPacketPts = false;
+
 			// loop while no error and decoder produces output
 			while (!m_bStop)
 			{
@@ -363,8 +366,16 @@ void CVideoPlayerAudio::Process()
 				audioframe.hasTimestamp = true;
 				if (audioframe.pts == DVD_NOPTS_VALUE)
 				{
-					audioframe.pts = m_audioClock;
-					audioframe.hasTimestamp = false;
+					if (!usedPacketPts && pPacket->pts != DVD_NOPTS_VALUE)
+					{
+						audioframe.pts = pPacket->pts;
+						m_audioClock = audioframe.pts;
+						usedPacketPts = true;
+					} else
+					{
+						audioframe.pts = m_audioClock;
+						audioframe.hasTimestamp = false;
+					}
 				} else
 				{
 					m_audioClock = audioframe.pts;

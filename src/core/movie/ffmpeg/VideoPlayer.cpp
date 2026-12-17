@@ -2009,20 +2009,10 @@ void BasePlayer::HandlePlaySpeed()
 						m_VideoPlayerVideo->GetLevel() <= 50)
 					{
 						SetCaching(CACHESTATE_FULL);
-					} else if (m_CurrentAudio.id >= 0 && m_CurrentAudio.inited &&
-						m_CurrentAudio.syncState == IDVDStreamPlayer::SYNC_INSYNC &&
-						m_VideoPlayerAudio->GetLevel() == 0)
-					{
-					//	CLog::Log(LOGDEBUG, "CVideoPlayer::HandlePlaySpeed - audio stream stalled, triggering re-sync");
-						FlushBuffers(false);
-						CDVDMsgPlayerSeek::CMode mode;
-						mode.time = (int)GetTime();
-						mode.backward = false;
-						mode.flush = true;
-						mode.accurate = true;
-						mode.sync = true;
-						m_messenger.Put(new CDVDMsgPlayerSeek(mode));
 					}
+					// Do not flush/seek local archive playback when audio queue hits 0
+					// while video is >50% buffered; CAEStreamAL consumes asynchronously
+					// and demuxing may pause while video buffer is full.
 				}
 			}
 			// care for live streams
@@ -2111,9 +2101,12 @@ void BasePlayer::HandlePlaySpeed()
 			}
 #endif
 			m_clock.Discontinuity(clock);
+			auto formatPts = [](double pts) -> double {
+				return pts == DVD_NOPTS_VALUE ? -1.0 : pts / DVD_TIME_BASE;
+			};
 			SDL_Log("Movie: synchronized playback clock=%.3f video=%.3f audio=%.3f",
-				clock / DVD_TIME_BASE, m_CurrentVideo.starttime / DVD_TIME_BASE,
-				m_CurrentAudio.starttime / DVD_TIME_BASE);
+				formatPts(clock), formatPts(m_CurrentVideo.starttime),
+				formatPts(m_CurrentAudio.starttime));
 			m_CurrentAudio.syncState = IDVDStreamPlayer::SYNC_INSYNC;
 			m_CurrentAudio.avsync = CCurrentStream::AV_SYNC_NONE;
 			m_CurrentVideo.syncState = IDVDStreamPlayer::SYNC_INSYNC;
