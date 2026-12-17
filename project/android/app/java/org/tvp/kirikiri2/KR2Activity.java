@@ -13,8 +13,10 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -54,6 +56,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -335,10 +338,77 @@ public class KR2Activity extends Cocos2dxActivity implements ActivityCompat.OnRe
                 launchIntent == null ? null : launchIntent.getStringArrayExtra("args"));
     }
     
+	private static void deleteRecursively(File target) {
+		if (target == null || !target.exists()) return;
+		File[] children = target.listFiles();
+		if (children != null) {
+			for (File child : children) {
+				deleteRecursively(child);
+			}
+		}
+		target.delete();
+	}
+
+	private static void copyBundledPatchTree(AssetManager am, String assetPath, File outPath) throws IOException {
+		String[] children = am.list(assetPath);
+		if (children != null && children.length > 0) {
+			if (!outPath.exists() && !outPath.mkdirs()) {
+				throw new IOException("Failed to create directory: " + outPath);
+			}
+			for (String child : children) {
+				copyBundledPatchTree(am, assetPath + "/" + child, new File(outPath, child));
+			}
+			return;
+		}
+		File parent = outPath.getParentFile();
+		if (parent != null && !parent.exists() && !parent.mkdirs()) {
+			throw new IOException("Failed to create directory: " + parent);
+		}
+		try (InputStream in = am.open(assetPath);
+			 OutputStream out = new FileOutputStream(outPath)) {
+			byte[] buf = new byte[16384];
+			int n;
+			while ((n = in.read(buf)) > 0) {
+				out.write(buf, 0, n);
+			}
+		}
+	}
+
+	private static void extractBundledPatchesIfNeeded(Context ctx) {
+		try {
+			AssetManager am = ctx.getAssets();
+			String[] rootEntries = am.list("bundled_patches");
+			if (rootEntries == null || rootEntries.length == 0) return;
+			PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+			long ver = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+			String stamp = info.lastUpdateTime + ":" + ver;
+			File outDir = new File(ctx.getFilesDir(), "bundled_patches");
+			File stampFile = new File(outDir, ".stamp");
+			if (stampFile.isFile()) {
+				try (FileInputStream fis = new FileInputStream(stampFile)) {
+					byte[] raw = new byte[(int) Math.min(stampFile.length(), 256)];
+					int read = fis.read(raw);
+					if (read > 0 && stamp.equals(new String(raw, 0, read, "UTF-8"))) {
+						return;
+					}
+				} catch (IOException ignored) {
+				}
+			}
+			deleteRecursively(outDir);
+			copyBundledPatchTree(am, "bundled_patches", outDir);
+			try (FileOutputStream fos = new FileOutputStream(stampFile)) {
+				fos.write(stamp.getBytes("UTF-8"));
+			}
+		} catch (Exception e) {
+			Log.w("KR2Activity", "Failed to extract bundled_patches", e);
+		}
+	}
+
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		sInstance = this;
 		Sp = PreferenceManager.getDefaultSharedPreferences(this);
+		extractBundledPatchesIfNeeded(this);
 		super.onCreate(savedInstanceState);
 		if (isFinishing() || getGLSurfaceView() == null) return;
 		gameControls = new GameControls(this, mFrameLayout);

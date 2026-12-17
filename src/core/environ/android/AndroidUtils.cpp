@@ -318,6 +318,11 @@ std::string Android_GetDumpStoragePath() {
 	return GetInternalStoragePath() + "/dump";
 }
 
+std::string Android_GetBundledPatchesPath() {
+	std::string base = GetInternalStoragePath();
+	return base.empty() ? std::string() : (base + "/bundled_patches");
+}
+
 static int InsertFilepathInto(JNIEnv *env, std::vector<std::string>& vec, jobjectArray FileObjs) {
 	int count = env->GetArrayLength(FileObjs);
 	for (int i = 0; i < count; ++i) {
