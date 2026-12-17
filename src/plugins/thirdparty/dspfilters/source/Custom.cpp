@@ -54,8 +54,8 @@ void TwoPole::setup (double scale,
                      double zeroRho,
                      double zeroTheta)
 {
-  complex_t pole = std::polar (poleRho, poleTheta);
-  complex_t zero = std::polar (zeroRho, zeroTheta);
+  complex_t pole = poleRho * std::polar (1., poleTheta);
+  complex_t zero = zeroRho * std::polar (1., zeroTheta);
 
   setTwoPole (pole, zero, std::conj(pole), std::conj(zero));
   applyScale (scale);
